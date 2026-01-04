@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>數學小達人：分解 + 減法</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      background: #f0f9ff;
+      color: #333;
+      padding: 20px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      font-size: 28px;
+      margin-bottom: 20px;
+      color: #0a7a99;
+    }
+    .screen {
+      display: none;
+    }
+    .screen.active {
+      display: block;
+    }
+    .back-btn {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      padding: 8px 16px;
+      background: #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      z-index: 10;
+    }
+    .back-btn:hover {
+      background: #ccc;
+    }
+
+    /* 主選單 */
+    .main-menu {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 30px;
+    }
+    .menu-btn {
+      padding: 20px;
+      font-size: 22px;
+      font-weight: bold;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      background: #6ECEDA;
+      color: white;
+      transition: background 0.2s;
+    }
+    .menu-btn:nth-child(2) { background: #FF9E6D; }
+    .menu-btn:hover { opacity: 0.9; }
+
+    /* 數字分解選擇頁 */
+    .bonds-select-header {
+      text-align: center;
+      font-size: 26px;
+      margin: 20px 0;
+      color: #EF476F;
+    }
+    .bonds-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .bonds-btn {
+      aspect-ratio: 1;
+      border: none;
+      border-radius: 50%;
+      background: #6ECEDA;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+    .bonds-btn:hover {
+      background: #4dbdcf;
+      transform: scale(1.05);
+    }
+
+    /* 分解練習頁 */
+    .bonds-practice-header {
+      text-align: center;
+      font-size: 26px;
+      margin: 20px 0;
+      color: #EF476F;
+    }
+    .total-box {
+      width: 80px;
+      height: 80px;
+      background: #ffd166;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: bold;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .parts-input {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+    .part-input {
+      width: 70px;
+      height: 70px;
+      border: 3px dashed #6ECEDA;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: #6ECEDA;
+      background: #e0f7fa;
+      text-align: center;
+    }
+    .plus {
+      font-size: 28px;
+      color: #6ECEDA;
+      font-weight: bold;
+    }
+    .circles-container {
+      display: flex;
+      justify-content: space-between;
+      margin: 30px 0;
+      gap: 20px;
+    }
+    .circle-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: 45%;
+    }
+    .circle {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: #e0e0e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .circle.selected-left {
+      background: #6ECEDA;
+      color: white;
+    }
+    .circle.selected-right {
+      background: #FF9E6D;
+      color: white;
+    }
+    .circle:hover {
+      transform: scale(1.1);
+    }
+    .buttons {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .btn {
+      padding: 12px 24px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    .check-btn { background: #06d6a0; color: white; }
+    .reset-btn { background: #ff9e6d; color: white; }
+    .feedback {
+      text-align: center;
+      margin-top: 20px;
+      min-height: 28px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .success { color: #06d6a0; }
+    .error { color: #ef476f; }
+
+    /* 減法遊戲元素（重用）*/
+    .equation {
+      text-align: center;
+      font-size: 28px;
+      margin: 20px 0;
+      font-weight: bold;
+    }
+    .answer-input {
+      width: 80px;
+      height: 60px;
+      font-size: 28px;
+      text-align: center;
+      border: 3px dashed #6ECEDA;
+      border-radius: 12px;
+      margin: 0 auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 首頁 -->
+    <div id="home" class="screen active">
+      <h1>數學小達人</h1>
+      <div class="main-menu">
+        <button class="menu-btn" id="btn-bonds">🔢 數字分解遊戲</button>
+        <button class="menu-btn" id="btn-subtraction">➖ 減法練習遊戲</button>
+      </div>
+    </div>
+
+    <!-- 數字分解選擇頁 -->
+    <div id="bonds-select" class="screen">
+      <button class="back-btn" id="back-home-1">← 返回</button>
+      <h1 class="bonds-select-header">數字分解遊戲</h1>
+      <p style="text-align:center;margin-bottom:15px;">選擇數字（2–10）：</p>
+      <div class="bonds-grid" id="bonds-grid"></div>
+    </div>
+
+    <!-- 數字分解練習頁 -->
+    <div id="bonds-practice" class="screen">
+      <button class="back-btn" id="back-to-select">← 返回選擇</button>
+      <h1 class="bonds-practice-header" id="bonds-header">分解數字 5</h1>
+      <div class="number-tree">
+        <div class="total-box" id="bonds-total">5</div>
+        <div class="parts-input">
+          <input type="number" class="part-input" id="bonds-left" placeholder="?" min="0" max="10" />
+          <span class="plus">+</span>
+          <input type="number" class="part-input" id="bonds-right" placeholder="?" min="0" max="10" />
+        </div>
+      </div>
+      <div class="circles-container">
+        <div class="circle-group" id="left-circles">
+          <!-- 左邊 10 個圓圈 -->
+        </div>
+        <div class="circle-group" id="right-circles">
+          <!-- 右邊 10 個圓圈 -->
+        </div>
+      </div>
+      <div class="buttons">
+        <button class="btn check-btn" id="bonds-check">✓ 檢查答案</button>
+        <button class="btn reset-btn" id="bonds-reset">🔄 重新開始</button>
+      </div>
+      <div class="feedback" id="bonds-feedback"></div>
+    </div>
+
+    <!-- 減法遊戲 -->
+    <div id="subtraction" class="screen">
+      <button class="back-btn" id="back-home-2">← 返回</button>
+      <h1 class="game-header">減法練習遊戲</h1>
+      <div class="equation" id="equation">9 - 7 = ?</div>
+      <p style="text-align:center;margin-bottom:10px;">點擊圓圈可以拿走（輔助思考）：</p>
+      <div class="circles" id="sub-circles"></div>
+      <input type="number" class="answer-input" id="sub-answer" placeholder="?" min="0" max="9" />
+      <div class="buttons">
+        <button class="btn check-btn" id="sub-check">✓ 檢查答案</button>
+        <button class="btn next-btn" id="sub-next">⏭ 下一題</button>
+      </div>
+      <div class="feedback" id="sub-feedback"></div>
+    </div>
+  </div>
+
+  <script>
+    // ===== 全域變數 =====
+    let currentBondsTarget = 5;
+
+    // ===== 初始化數字分解選擇頁 =====
+    function initBondsSelect() {
+      const grid = document.getElementById('bonds-grid');
+      grid.innerHTML = '';
+      for (let n = 2; n <= 10; n++) {
+        const btn = document.createElement('button');
+        btn.className = 'bonds-btn';
+        btn.textContent = n;
+        btn.addEventListener('click', () => {
+          currentBondsTarget = n;
+          showBondsPractice();
+        });
+        grid.appendChild(btn);
+      }
+    }
+
+    // ===== 顯示分解練習頁 =====
+    function showBondsPractice() {
+      document.getElementById('bonds-header').textContent = `分解數字 ${currentBondsTarget}`;
+      document.getElementById('bonds-total').textContent = currentBondsTarget;
+      initBondsCircles();
+      document.getElementById('bonds-left').value = '';
+      document.getElementById('bonds-right').value = '';
+      document.getElementById('bonds-feedback').textContent = '';
+      showScreen('bonds-practice');
+    }
+
+    // ===== 初始化左右圓圈（各10個）=====
+    function initBondsCircles() {
+      const leftContainer = document.getElementById('left-circles');
+      const rightContainer = document.getElementById('right-circles');
+      leftContainer.innerHTML = '';
+      rightContainer.innerHTML = '';
+
+      // 左邊 10 個圓圈
+      for (let i = 0; i < 10; i++) {
+        const circle = document.createElement('div');
+        circle.className = 'circle';
+        circle.textContent = '○';
+        circle.addEventListener('click', () => toggleCircle(circle, 'left'));
+        leftContainer.appendChild(circle);
+      }
+
+      // 右邊 10 個圓圈
+      for (let i = 0; i < 10; i++) {
+        const circle = document.createElement('div');
+        circle.className = 'circle';
+        circle.textContent = '○';
+        circle.addEventListener('click', () => toggleCircle(circle, 'right'));
+        rightContainer.appendChild(circle);
+      }
+    }
+
+    // ===== 點擊切換圓圈顏色 =====
+    function toggleCircle(circle, side) {
+      if (side === 'left') {
+        circle.classList.toggle('selected-left');
+        if (circle.classList.contains('selected-left')) {
+          circle.textContent = '●';
+        } else {
+          circle.textContent = '○';
+        }
+        // 移除右邊選取狀態（避免混淆）
+        circle.classList.remove('selected-right');
+      } else if (side === 'right') {
+        circle.classList.toggle('selected-right');
+        if (circle.classList.contains('selected-right')) {
+          circle.textContent = '●';
+        } else {
+          circle.textContent = '○';
+        }
+        // 移除左邊選取狀態
+        circle.classList.remove('selected-left');
+      }
+    }
+
+    // ===== 檢查分解答案 =====
+    document.getElementById('bonds-check').addEventListener('click', () => {
+      const leftVal = parseInt(document.getElementById('bonds-left').value) || 0;
+      const rightVal = parseInt(document.getElementById('bonds-right').value) || 0;
+      const feedback = document.getElementById('bonds-feedback');
+
+      if (leftVal < 0 || rightVal < 0) {
+        feedback.textContent = '請輸入大於等於 0 的數字！';
+        feedback.className = 'feedback error';
+        return;
+      }
+
+      if (leftVal + rightVal === currentBondsTarget) {
+        feedback.textContent = '太棒了！🎉';
+        feedback.className = 'feedback success';
+      } else {
+        feedback.textContent = `再試一次！${currentBondsTarget} = ? + ?`;
+        feedback.className = 'feedback error';
+      }
+    });
+
+    // ===== 重置分解頁 =====
+    document.getElementById('bonds-reset').addEventListener('click', () => {
+      const leftCircles = document.getElementById('left-circles').querySelectorAll('.circle');
+      const rightCircles = document.getElementById('right-circles').querySelectorAll('.circle');
+      
+      leftCircles.forEach(c => {
+        c.classList.remove('selected-left');
+        c.textContent = '○';
+      });
+      rightCircles.forEach(c => {
+        c.classList.remove('selected-right');
+        c.textContent = '○';
+      });
+
+      document.getElementById('bonds-left').value = '';
+      document.getElementById('bonds-right').value = '';
+      document.getElementById('bonds-feedback').textContent = '';
+    });
+
+    // ===== 減法遊戲相關函數 =====
+    const subtractionProblems = [];
+    for (let minuend = 2; minuend <= 10; minuend++) {
+      for (let subtrahend = 1; subtrahend < minuend; subtrahend++) {
+        subtractionProblems.push({ minuend, subtrahend });
+      }
+    }
+
+    let currentProblem = null;
+    let correctAnswer = 0;
+
+    function initSubtractionGame() {
+      showNextProblem();
+      document.getElementById('sub-answer').value = '';
+      document.getElementById('sub-feedback').textContent = '';
+    }
+
+    function showNextProblem() {
+      const randomIndex = Math.floor(Math.random() * subtractionProblems.length);
+      currentProblem = subtractionProblems[randomIndex];
+      correctAnswer = currentProblem.minuend - currentProblem.subtrahend;
+      document.getElementById('equation').textContent = 
+        `${currentProblem.minuend} - ${currentProblem.subtrahend} = ?`;
+
+      const circlesContainer = document.getElementById('sub-circles');
+      circlesContainer.innerHTML = '';
+      for (let i = 0; i < currentProblem.minuend; i++) {
+        const circle = document.createElement('div');
+        circle.className = 'circle active';
+        circle.textContent = '●';
+        circle.addEventListener('click', () => {
+          circle.classList.toggle('removed');
+          circle.textContent = circle.classList.contains('removed') ? '○' : '●';
+        });
+        circlesContainer.appendChild(circle);
+      }
+    }
+
+    // ===== 檢查減法答案 =====
+    document.getElementById('sub-check').addEventListener('click', () => {
+      const userAnswer = parseInt(document.getElementById('sub-answer').value);
+      const feedback = document.getElementById('sub-feedback');
+      
+      if (isNaN(userAnswer)) {
+        feedback.textContent = '請輸入數字！';
+        feedback.className = 'feedback error';
+        return;
+      }
+      
+      if (userAnswer === correctAnswer) {
+        feedback.textContent = '答對了！太棒了！🎉';
+        feedback.className = 'feedback success';
+      } else {
+        feedback.textContent = `再試一次！正確答案是 ${correctAnswer}`;
+        feedback.className = 'feedback error';
+      }
+    });
+
+    // ===== 下一題 =====
+    document.getElementById('sub-next').addEventListener('click', () => {
+      initSubtractionGame();
+    });
+
+    // ===== 切換畫面 =====
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    // ===== 事件綁定 =====
+    document.getElementById('btn-bonds').addEventListener('click', () => {
+      initBondsSelect();
+      showScreen('bonds-select');
+    });
+    document.getElementById('btn-subtraction').addEventListener('click', () => {
+      initSubtractionGame();
+      showScreen('subtraction');
+    });
+    document.getElementById('back-home-1').addEventListener('click', () => showScreen('home'));
+    document.getElementById('back-home-2').addEventListener('click', () => showScreen('home'));
+    document.getElementById('back-to-select').addEventListener('click', () => showScreen('bonds-select'));
+
+    // ===== 初始化 =====
+    initBondsSelect();
+  </script>
+</body>
+</html>
+
